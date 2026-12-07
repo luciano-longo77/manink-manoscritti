@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Se usi questo software, citalo come indicato."
+title: "manink: distinzione di mani e inchiostri su riproduzioni digitali di manoscritti"
+version: 1.3.0
+date-released: 2026-12-06
+license: MIT
+type: software
+authors:
+  - family-names: "DA COMPILARE"
+    given-names: "DA COMPILARE"
+keywords:
+  - digital philology
+  - writer identification
+  - ink discrimination
+  - manuscripts
+  - TEI
