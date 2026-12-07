@@ -1,0 +1,60 @@
+# Pubblica la pagina web di manink su GitHub Pages (https://<utente>.github.io/<repository>/).
+# La pagina esegue l'analisi nel browser: le immagini non vengono caricate da nessuna parte.
+# Pyodide (Python per il browser) è ospitato nel sito stesso: nessuna dipendenza da CDN esterne.
+name: pagina
+
+on:
+  push:
+    branches: [main, master]
+    paths: ["src/**", "web/**", ".github/workflows/pagina.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  PYODIDE: "314.0.8"
+
+jobs:
+  costruisci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pyodide in cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: pyodide
+          key: pyodide-${{ env.PYODIDE }}
+      - name: Scarica Pyodide
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -sSL --retry 3 -o pyodide.tar.bz2 \
+            "https://github.com/pyodide/pyodide/releases/download/${PYODIDE}/pyodide-${PYODIDE}.tar.bz2"
+          tar -xjf pyodide.tar.bz2 --exclude='*tests*'
+          rm pyodide.tar.bz2
+      - name: Costruisci il sito
+        run: python web/costruisci.py -o _site --pyodide pyodide
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  pubblica:
+    needs: costruisci
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

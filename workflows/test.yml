@@ -1,0 +1,30 @@
+name: test
+
+on:
+  push:
+    paths: ["src/**", "tests/**", "web/**", "pyproject.toml", ".github/workflows/test.yml"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Installazione
+        run: pip install -e ".[dev,binarizzazione]"
+      - name: Stile (ruff)
+        run: ruff check src tests
+      - name: Test
+        run: pytest -q

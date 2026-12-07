@@ -1,0 +1,80 @@
+# Esegue manink sul repository: nessuna installazione sul proprio computer.
+# Avvio: scheda "Actions" > "analizza" > "Run workflow", oppure push di nuove immagini in immagini/.
+# I risultati si scaricano come artefatto ("risultati-manink") dalla pagina dell'esecuzione.
+name: analizza
+
+on:
+  workflow_dispatch:
+    inputs:
+      immagini:
+        description: "Cartella delle immagini (nel repository)"
+        default: "immagini"
+        required: true
+      mani:
+        description: "Numero di mani, se noto (0 = stima automatica)"
+        default: "0"
+      inchiostri:
+        description: "Numero di inchiostri, se noto (0 = stima automatica)"
+        default: "0"
+      riferimenti:
+        description: "Cartella dei campioni di mano già attribuiti (vuoto = nessuna)"
+        default: ""
+      layout:
+        description: "Cartella dei PAGE XML / ALTO (vuoto = accanto alle immagini o segmentazione automatica)"
+        default: ""
+      bande:
+        description: "Suffissi di bande extra, es. uv,ir (vuoto = solo RGB)"
+        default: ""
+      parametri:
+        description: "File TOML dei parametri (vuoto = default)"
+        default: ""
+  push:
+    paths: ["immagini/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  analizza:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true          # le immagini grandi conviene versionarle con Git LFS
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Installazione
+        run: pip install ".[binarizzazione]"
+      - name: Analisi
+        env:
+          IMMAGINI: ${{ github.event.inputs.immagini || 'immagini' }}
+          MANI: ${{ github.event.inputs.mani || '0' }}
+          INCHIOSTRI: ${{ github.event.inputs.inchiostri || '0' }}
+          RIFERIMENTI: ${{ github.event.inputs.riferimenti }}
+          LAYOUT: ${{ github.event.inputs.layout }}
+          BANDE: ${{ github.event.inputs.bande }}
+          PARAMETRI: ${{ github.event.inputs.parametri }}
+        run: |
+          set -euo pipefail
+          mkdir -p risultati
+          args=(analizza "$IMMAGINI" -o risultati --mani "$MANI" --inchiostri "$INCHIOSTRI")
+          [ -n "$RIFERIMENTI" ] && args+=(--riferimenti "$RIFERIMENTI")
+          [ -n "$LAYOUT" ] && args+=(--layout "$LAYOUT")
+          [ -n "$BANDE" ] && args+=(--bande "$BANDE")
+          [ -n "$PARAMETRI" ] && args+=(-p "$PARAMETRI")
+          manink "${args[@]}" | tee risultati/riepilogo.txt
+          {
+            echo '## manink'
+            echo '```'
+            cat risultati/riepilogo.txt
+            echo '```'
+            echo 'Scarica l’artefatto **risultati-manink** e apri `rapporto.html`.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: risultati-manink
+          path: risultati/
+          retention-days: 14
