@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITOLO__</title>
+<style>
+  :root { --fondo:#fbfaf7; --testo:#1f1d1a; --tenue:#6b665e; --linea:#e3dfd6; --evid:#fff3c4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--testo); background:var(--fondo); }
+  header { padding:16px 24px; border-bottom:1px solid var(--linea); background:#fff; }
+  header h1 { margin:0 0 4px; font-size:20px; }
+  header p { margin:0; color:var(--tenue); font-size:13px; max-width:90ch; }
+  main { display:grid; grid-template-columns: minmax(280px, 340px) 1fr; gap:0; min-height:calc(100vh - 80px); }
+  aside { border-right:1px solid var(--linea); padding:16px; background:#fff; overflow:auto; max-height:calc(100vh - 80px); position:sticky; top:0; }
+  section { padding:16px 24px; overflow:auto; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--tenue); margin:18px 0 8px; }
+  h2:first-child { margin-top:0; }
+  .voce { display:flex; align-items:center; gap:8px; padding:4px 0; cursor:pointer; }
+  .camp { width:14px; height:14px; border-radius:3px; flex:none; border:1px solid rgba(0,0,0,.15); }
+  .num { font-variant-numeric: tabular-nums; color:var(--tenue); margin-left:auto; font-size:13px; }
+  .avviso { background:#fff6e5; border:1px solid #f0d9a8; border-radius:6px; padding:8px 10px; font-size:13px; margin:8px 0; }
+  select, input[type=search] { width:100%; padding:6px 8px; border:1px solid var(--linea); border-radius:6px; font:inherit; background:#fff; }
+  .vista { position:relative; display:inline-block; max-width:100%; border:1px solid var(--linea); background:#fff; }
+  .vista img { display:block; max-width:100%; height:auto; }
+  .vista img.strato { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; }
+  .vista svg { position:absolute; inset:0; width:100%; height:100%; }
+  .vista rect { fill:transparent; stroke-width:3; vector-effect:non-scaling-stroke; cursor:pointer; }
+  .vista rect.sel { fill:rgba(255,220,0,.25); stroke-width:5; }
+  .barra { display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-bottom:10px; font-size:14px; }
+  table { border-collapse:collapse; width:100%; margin-top:16px; font-size:13px; background:#fff; }
+  th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  th { position:sticky; top:0; background:#f4f1ea; font-weight:600; }
+  td.n { font-variant-numeric: tabular-nums; text-align:right; }
+  tr { cursor:pointer; } tr.sel td { background:var(--evid); }
+  .pill { display:inline-block; padding:0 7px; border-radius:9px; color:#fff; font-size:12px; }
+  .nota { color:#8a4b00; }
+  .conf { display:inline-block; height:6px; background:#999; border-radius:3px; vertical-align:middle; }
+  #confronto { background:#fff; border:1px solid var(--linea); border-radius:8px; padding:12px 16px; margin-bottom:16px; }
+  #confronto h3 { margin:0 0 8px; font-size:16px; }
+  #confronto h4 { margin:14px 0 6px; font-size:14px; }
+  #confronto table { margin-top:4px; }
+  .pila { display:flex; height:14px; width:180px; border-radius:3px; overflow:hidden; background:#eee; }
+  .pila span { display:block; height:100%; }
+  td.r { text-align:center; font-variant-numeric:tabular-nums; min-width:62px; }
+  .spiega { color:var(--tenue); font-size:12px; margin:4px 0 0; }
+  footer { color:var(--tenue); font-size:12px; padding:12px 24px; border-top:1px solid var(--linea); }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } aside { position:static; max-height:none; border-right:0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mani e inchiostri: proposte da verificare</h1>
+  <p id="avvertenza"></p>
+</header>
+<main>
+  <aside>
+    <h2>Immagine</h2>
+    <select id="pagina"></select>
+    <div id="avvisi"></div>
+    <h2>Inchiostri</h2>
+    <div id="inchiostri"></div>
+    <h2>Mani</h2>
+    <div id="mani"></div>
+    <div id="metodo" style="font-size:12px;color:var(--tenue);margin-top:6px"></div>
+    <h2>Parametri</h2>
+    <details><summary style="cursor:pointer;font-size:13px">mostra</summary><pre id="parametri" style="font-size:11px;white-space:pre-wrap"></pre></details>
+  </aside>
+  <section>
+    <details id="confronto" open hidden>
+      <summary><h3 style="display:inline">Confronto fra carte</h3></summary>
+      <div id="confrontoCorpo"></div>
+    </details>
+    <div class="barra">
+      <label><input type="checkbox" id="vediStrati" checked> inchiostri</label>
+      <label><input type="checkbox" id="vediBox" checked> mani (riquadri)</label>
+      <label>opacità pagina <input type="range" id="opacita" min="0" max="100" value="35"></label>
+      <label><input type="checkbox" id="soloVerifica"> solo luoghi da verificare</label>
+    </div>
+    <div class="vista" id="vista"><img id="base" alt=""><svg id="svg" preserveAspectRatio="none"></svg></div>
+    <table><thead><tr><th>riga</th><th>parte</th><th>inchiostro</th><th>mano</th><th>conf.</th><th>note</th></tr></thead>
+      <tbody id="righe"></tbody></table>
+  </section>
+</main>
+<footer id="piede"></footer>
+<script>
+const C = /*__DATI__*/null;
+const D = C.dati, $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nomeInk = Object.fromEntries(D.inchiostri.map(i => [i.id, i.nome]));
+const visibiliInk = new Set(D.inchiostri.map(i => i.id));
+const visibiliMani = new Set(Object.keys(C.coloriMani));
+let pag = 0, selezionato = null;
+
+$("#avvertenza").textContent = D.avvertenza;
+$("#piede").textContent = `${D.metadati.software} · ${D.metadati.creato} · le coordinate sono in pixel dell'immagine originale`;
+$("#parametri").textContent = JSON.stringify(D.metadati.parametri, null, 1);
+$("#avvisi").innerHTML = D.avvisi.map(a => `<div class="avviso">${esc(a)}</div>`).join("");
+const m = D.mani;
+$("#metodo").textContent = [m.metodo, m.silhouette != null ? `silhouette ${m.silhouette}` : "",
+  m.accuratezza_loo_riferimenti != null ? `accuratezza sui riferimenti (leave-one-out) ${(m.accuratezza_loo_riferimenti*100).toFixed(0)}%` : ""]
+  .filter(Boolean).join(" · ");
+
+C.pagine.forEach((p, i) => $("#pagina").add(new Option(p.nome, i)));
+$("#pagina").onchange = e => { pag = +e.target.value; selezionato = null; disegna(); };
+
+$("#inchiostri").innerHTML = D.inchiostri.map(i => `
+  <label class="voce" title="L*a*b* ${i.lab.join(', ')} · firma ${i.firma.join(', ')}°">
+    <input type="checkbox" data-ink="${i.id}" checked>
+    <span class="camp" style="background:${C.coloriInk[i.id]}"></span>
+    <span class="camp" style="background:${i.rgb_hex}" title="colore stimato"></span>
+    <span>${i.id} · ${esc(i.nome)}</span><span class="num">${(i.quota*100).toFixed(1)}%</span></label>`).join("");
+document.querySelectorAll("[data-ink]").forEach(cb => cb.onchange = () => {
+  cb.checked ? visibiliInk.add(cb.dataset.ink) : visibiliInk.delete(cb.dataset.ink); disegna(); });
+
+const conteMani = {};
+D.segmenti.forEach(s => { if (s.mano) conteMani[s.mano] = (conteMani[s.mano] || 0) + 1; });
+$("#mani").innerHTML = Object.keys(C.coloriMani).map(h => `
+  <label class="voce"><input type="checkbox" data-mano="${esc(h)}" checked>
+    <span class="camp" style="background:${C.coloriMani[h]}"></span><span>${esc(h)}</span>
+    <span class="num">${conteMani[h]} segm.</span></label>`).join("") || "<em>nessuna</em>";
+document.querySelectorAll("[data-mano]").forEach(cb => cb.onchange = () => {
+  cb.checked ? visibiliMani.add(cb.dataset.mano) : visibiliMani.delete(cb.dataset.mano); disegna(); });
+
+["#vediStrati", "#vediBox", "#soloVerifica"].forEach(s => $(s).onchange = disegna);
+$("#opacita").oninput = disegna;
+
+const daVerificare = s => s.cambio_mano || s.parte > 0 || s.riga.endsWith("+") || s.note.length > 0;
+
+function disegna() {
+  const p = C.pagine[pag], vista = $("#vista");
+  $("#base").src = p.img;
+  vista.querySelectorAll("img.strato").forEach(e => e.remove());
+  const strati = $("#vediStrati").checked;
+  $("#base").style.opacity = strati ? $("#opacita").value / 100 : 1;
+  if (strati) p.strati.filter(s => visibiliInk.has(s.id)).forEach(s => {
+    const im = new Image(); im.src = s.src; im.className = "strato"; vista.insertBefore(im, $("#svg")); });
+  const svg = $("#svg");
+  svg.setAttribute("viewBox", `0 0 ${p.w} ${p.h}`);
+  const segs = D.segmenti.map((s, i) => ({...s, i})).filter(s => s.immagine === p.nome);
+  svg.innerHTML = !$("#vediBox").checked ? "" : segs.filter(s => s.mano && visibiliMani.has(s.mano)).map(s => {
+    const [x0, y0, x1, y1] = s.box;
+    return `<rect data-i="${s.i}" x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}"
+      stroke="${C.coloriMani[s.mano]}" class="${s.i === selezionato ? "sel" : ""}"
+      stroke-dasharray="${s.parte ? "6 4" : ""}"><title>r. ${esc(s.riga)} · ${esc(s.mano)} · ${s.inchiostro}</title></rect>`; }).join("");
+  svg.querySelectorAll("rect").forEach(r => r.onclick = () => seleziona(+r.dataset.i, true));
+  const solo = $("#soloVerifica").checked;
+  $("#righe").innerHTML = segs.filter(s => !solo || daVerificare(s)).map(s => `
+    <tr data-i="${s.i}" class="${s.i === selezionato ? "sel" : ""}">
+      <td>${esc(s.riga)}${s.cambio_mano ? " ⟵ cambio" : ""}</td><td class="n">${s.parte || ""}</td>
+      <td><span class="pill" style="background:${C.coloriInk[s.inchiostro]}">${s.inchiostro}</span> ${esc(nomeInk[s.inchiostro])}</td>
+      <td>${s.mano ? `<span class="pill" style="background:${C.coloriMani[s.mano] || "#999"}">${esc(s.mano)}</span>` : "–"}</td>
+      <td class="n">${s.mano ? `<span class="conf" style="width:${Math.round(s.confidenza_mano*40)}px"></span> ${s.confidenza_mano.toFixed(2)}` : ""}</td>
+      <td class="nota">${s.note.map(esc).join("<br>")}</td></tr>`).join("");
+  document.querySelectorAll("#righe tr").forEach(tr => tr.onclick = () => seleziona(+tr.dataset.i, false));
+}
+
+function seleziona(i, daImmagine) {
+  selezionato = i; disegna();
+  const el = document.querySelector(daImmagine ? `#righe tr[data-i="${i}"]` : `rect[data-i="${i}"]`);
+  if (el) el.scrollIntoView({block: "center", behavior: "smooth"});
+}
+disegna();
+
+// ---------------------------------------------------------------- confronto fra carte
+(function confronto() {
+  const K = D.confronto;
+  if (!K || !K.carte || K.carte.length < 2) return;
+  $("#confronto").hidden = false;
+  const pila = (quote, colori) => `<div class="pila">${Object.entries(quote).map(([k, v]) =>
+    `<span title="${esc(k)} ${(v*100).toFixed(1)}%" style="width:${v*100}%;background:${colori[k] || "#999"}"></span>`).join("")}</div>`;
+  const fmt = q => Object.entries(q).map(([k, v]) => `${esc(k)} ${(v*100).toFixed(0)}%`).join(", ");
+  let h = `<h4>Profilo di ogni carta</h4><table><thead><tr><th>carta</th><th>righe</th><th>inchiostri</th><th>mani</th><th>cambi di mano</th><th>da verificare</th></tr></thead><tbody>`;
+  K.carte.forEach((c, i) => {
+    const ip = C.pagine.findIndex(p => p.nome === c.carta);
+    h += `<tr data-p="${ip}"><td>${esc(c.carta)}</td><td class="n">${c.righe}</td>
+      <td>${pila(c.inchiostri, C.coloriInk)}<div class="spiega">${fmt(c.inchiostri)}</div></td>
+      <td>${pila(c.mani, C.coloriMani)}<div class="spiega">${fmt(c.mani)}</div></td>
+      <td class="n">${c.cambi_mano}</td><td class="n">${c.da_verificare}</td></tr>`;
+  });
+  h += `</tbody></table><p class="spiega">Clic su una carta per aprirla qui sotto.</p>`;
+
+  const M = K.mani;
+  if (M.unita.length >= 2) {
+    const col = r => r == null ? "#fff" : r <= M.soglie.simile ? "#d9efe0" : r <= M.soglie.intermedia ? "#fbefc5" : "#f6d3cf";
+    h += `<h4>Somiglianza delle grafie fra carte</h4><table><thead><tr><th>carta · mano</th>${M.unita.map(u => `<th class="r">${esc(u)}</th>`).join("")}</tr></thead><tbody>`;
+    M.unita.forEach((u, i) => {
+      h += `<tr><td>${esc(u)} <span class="num">(${M.segmenti_per_unita[i]} righe)</span></td>${M.rapporto_distanze[i].map((r, j) =>
+        `<td class="r" style="background:${i === j ? "#f4f1ea" : col(r)}">${i === j ? "–" : r.toFixed(2)}</td>`).join("")}</tr>`;
+    });
+    h += `</tbody></table><p class="spiega">R = distanza media fra le righe delle due unità, divisa per la distanza media fra righe della stessa unità.
+      R ≈ 1: grafie indistinguibili come righe di una stessa carta. Verde ≤ ${M.soglie.simile} (simile), giallo ≤ ${M.soglie.intermedia} (intermedia), rosso oltre (diversa).
+      Soglie indicative: vanno tarate sul testimone.</p>`;
+    if (M.da_verificare.length) h += `<div class="avviso">${M.da_verificare.map(c => `${esc(c.a)} / ${esc(c.b)}: R = ${c.R} (${c.giudizio})${c.stessa_etichetta ? ", ma hanno la stessa etichetta di mano" : ", ma hanno etichette di mano diverse"}`).join("<br>")}</div>`;
+  }
+  const I = K.inchiostri_per_carta;
+  if (I.length) {
+    h += `<h4>Lo stesso inchiostro su carte diverse</h4><table><thead><tr><th>inchiostro</th><th>carta</th><th>colore</th><th class="r">ΔE dal lotto</th><th class="r">scarto firma</th></tr></thead><tbody>`;
+    [...I].sort((a, b) => a.inchiostro.localeCompare(b.inchiostro) || a.carta.localeCompare(b.carta)).forEach(x => {
+      const forte = x.delta_e_dal_lotto >= 5;
+      h += `<tr><td><span class="pill" style="background:${C.coloriInk[x.inchiostro]}">${x.inchiostro}</span> ${esc(nomeInk[x.inchiostro])}</td>
+        <td>${esc(x.carta)}</td><td>L*a*b* ${x.lab.join(", ")}</td>
+        <td class="r" style="${forte ? "background:#f6d3cf;font-weight:600" : ""}">${x.delta_e_dal_lotto}</td><td class="r">${x.scarto_firma_gradi}°</td></tr>`;
+    });
+    h += `</tbody></table><p class="spiega">ΔE fra il colore dell'inchiostro su quella carta e il suo colore medio nel lotto: sotto 2 non è percepibile, oltre 5 (in rosso) è uno scarto da guardare (calamaio ricaricato, conservazione diversa, altra campagna di scrittura?). Il confronto vale solo fra immagini della stessa campagna fotografica.</p>`;
+  }
+  $("#confrontoCorpo").innerHTML = h;
+  document.querySelectorAll("#confrontoCorpo tr[data-p]").forEach(tr => tr.onclick = () => {
+    pag = +tr.dataset.p; $("#pagina").value = pag; selezionato = null; disegna();
+    $("#vista").scrollIntoView({ behavior: "smooth" });
+  });
+})();
+</script>
+</body>
+</html>

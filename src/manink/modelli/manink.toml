@@ -1,0 +1,38 @@
+# Parametri di manink. Copiare, modificare, passare con: manink analizza -p manink.toml ...
+# Tutti i valori usati sono registrati in analisi.json (riproducibilità).
+
+seme = 0
+
+[immagine]
+lato_max = 3000            # riduzione (px sul lato maggiore); le coordinate escono comunque in scala originale
+bande_extra = []           # es. ["uv", "ir"]: cerca c1r_uv.tif, c1r_ir.tif accanto a c1r.tif
+allinea_bande = true       # registrazione ECC delle bande extra sulla visibile
+foglio = "auto"            # auto: nelle fotografie rileva il foglio ed esclude cartella, tavolo e carte vicine; "no" per scansioni già ritagliate
+
+[binarizzazione]
+metodo = "sauvola"         # sauvola | otsu | wolf | nick | su   (wolf, nick, su: pip install "manink[binarizzazione]")
+finestra = 0               # 0 = automatica
+k = 0.2
+
+[righe]
+fonte = "auto"             # auto (regioni JSON > PAGE/ALTO > proiezione) | page | alto | regioni
+soglia_interlinea = 0.7
+
+[inchiostri]
+numero = 0                 # 0 = stima automatica
+k_max = 6
+fusione_gradi = 4.0        # alzare se un inchiostro risulta spezzato in due; abbassare per separare inchiostri simili
+valle = 0.75               # due gruppi senza una valle di densità fra loro (rapporto > valle) sono un solo inchiostro
+quota_min = 0.002
+od_min = 0.45
+quota_segmento = 0.12      # quota minima di un altro inchiostro dentro la riga per farne un segmento a sé
+pixel_segmento = 250
+
+[mani]
+numero = 0                 # 0 = stima automatica
+k_max = 6
+silhouette_min = 0.25      # sotto questa separazione si dichiara una sola mano
+descrittori = ["hinge", "vlad", "scalari"]
+vlad_parole = 32
+pixel_min = 150
+confidenza_bassa = 0.15
