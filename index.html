@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>manink · mani e inchiostri</title>
+<style>
+  :root { --fondo:#f7f5f0; --carta:#fff; --testo:#1f1d1a; --tenue:#6b665e; --linea:#e3dfd6; --accento:#1f4e79; --ok:#2e7d4f; --err:#a3261c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--testo); background:var(--fondo); }
+  header { background:var(--carta); border-bottom:1px solid var(--linea); padding:18px 28px; }
+  header h1 { margin:0; font-size:22px; letter-spacing:-.01em; }
+  header p { margin:4px 0 0; color:var(--tenue); max-width:80ch; }
+  .privacy { display:inline-block; margin-top:8px; font-size:13px; background:#eaf4ee; color:#1d5636; border-radius:6px; padding:3px 9px; }
+  main { max-width:1180px; margin:0 auto; padding:22px 28px 60px; }
+  .griglia { display:grid; grid-template-columns: 1.3fr 1fr; gap:20px; }
+  @media (max-width: 900px) { .griglia { grid-template-columns:1fr; } }
+  .scheda { background:var(--carta); border:1px solid var(--linea); border-radius:10px; padding:18px 20px; }
+  .scheda h2 { margin:0 0 4px; font-size:16px; }
+  .scheda .sotto { margin:0 0 14px; color:var(--tenue); font-size:13px; }
+  .zona { border:2px dashed #c9c2b4; border-radius:10px; padding:28px 16px; text-align:center; color:var(--tenue); cursor:pointer; transition:.15s; background:#fcfbf8; }
+  .zona.sopra { border-color:var(--accento); background:#eef4fa; color:var(--accento); }
+  .zona strong { color:var(--testo); }
+  .elenco { list-style:none; margin:12px 0 0; padding:0; max-height:260px; overflow:auto; }
+  .elenco li { display:flex; align-items:center; gap:10px; padding:6px 4px; border-bottom:1px solid var(--linea); font-size:14px; }
+  .elenco img { width:44px; height:44px; object-fit:cover; border-radius:4px; border:1px solid var(--linea); background:#eee; }
+  .elenco .tipo { font-size:11px; padding:1px 6px; border-radius:8px; background:#eee; color:#555; }
+  .elenco .peso { margin-left:auto; color:var(--tenue); font-variant-numeric:tabular-nums; font-size:12px; }
+  .elenco button { border:0; background:none; color:var(--tenue); cursor:pointer; font-size:18px; line-height:1; }
+  label.campo { display:block; margin:0 0 12px; font-size:14px; }
+  label.campo span { display:block; margin-bottom:3px; font-weight:600; }
+  label.campo small { display:block; color:var(--tenue); font-weight:400; }
+  input[type=number], input[type=text], select { width:100%; padding:7px 9px; border:1px solid #d5cfc3; border-radius:6px; font:inherit; background:#fff; }
+  .due { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  details { margin-top:6px; } summary { cursor:pointer; font-weight:600; font-size:14px; }
+  .mano { border:1px solid var(--linea); border-radius:8px; padding:10px; margin:8px 0; display:grid; grid-template-columns:1fr auto; gap:6px; align-items:center; }
+  .mano .file { grid-column:1 / -1; font-size:12px; color:var(--tenue); }
+  button.primario { width:100%; margin-top:16px; padding:13px; font:600 16px system-ui, sans-serif; color:#fff; background:var(--accento); border:0; border-radius:8px; cursor:pointer; }
+  button.primario:disabled { background:#9aa9b8; cursor:not-allowed; }
+  button.sec { padding:7px 12px; border:1px solid #cfc8bb; background:#fff; border-radius:6px; cursor:pointer; font:inherit; font-size:14px; }
+  #stato { margin-top:14px; font-size:13px; }
+  .barra { height:6px; background:#e8e4dc; border-radius:3px; overflow:hidden; margin:6px 0; }
+  .barra div { height:100%; width:0; background:var(--accento); transition:width .3s; }
+  .barra.indef div { width:30%; animation: scorri 1.2s infinite linear; }
+  @keyframes scorri { from { margin-left:-30%; } to { margin-left:100%; } }
+  #log { font:12px/1.4 ui-monospace, Menlo, Consolas, monospace; color:var(--tenue); max-height:120px; overflow:auto; white-space:pre-wrap; background:#faf9f6; border:1px solid var(--linea); border-radius:6px; padding:6px 8px; margin-top:6px; display:none; }
+  .errore { color:var(--err); font-weight:600; }
+  #risultati { display:none; margin-top:22px; }
+  .scarica { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 12px; }
+  .scarica a { text-decoration:none; padding:7px 12px; border-radius:6px; border:1px solid #cfc8bb; background:#fff; color:var(--testo); font-size:14px; }
+  .scarica a.princ { background:var(--ok); color:#fff; border-color:var(--ok); }
+  iframe { width:100%; height:82vh; border:1px solid var(--linea); border-radius:10px; background:#fff; }
+  footer { color:var(--tenue); font-size:12px; text-align:center; padding:20px; }
+  code { background:#f0ede6; padding:0 4px; border-radius:3px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>manink · mani e inchiostri</h1>
+  <p>Carica le riproduzioni di una o più carte: lo strumento propone quali inchiostri e quali mani compaiono, riga per riga, e segnala i luoghi da verificare. Le proposte vanno validate dall'editore.</p>
+  <span class="privacy">🔒 Le immagini non lasciano il tuo computer: l'analisi gira dentro il browser.</span>
+</header>
+<main>
+  <div class="griglia">
+    <div class="scheda">
+      <h2>1 · Carte da analizzare</h2>
+      <p class="sotto">Carica <b>più carte dello stesso manoscritto</b> insieme: vengono analizzate come un unico lotto, con gli stessi nomi di inchiostri e mani su tutte, e poi <b>confrontate</b> fra loro. Immagini JPG, PNG o TIFF. Facoltativi: un file PAGE XML o ALTO con lo stesso nome della carta (righe da Kraken, eScriptorium, Transkribus); bande UV/IR con il suffisso <code>_uv</code>, <code>_ir</code>.</p>
+      <div class="zona" id="zona" tabindex="0" role="button" aria-label="Carica immagini">
+        <strong>Trascina qui le immagini</strong><br>oppure fai clic per sceglierle
+      </div>
+      <input type="file" id="sceltaFile" multiple hidden accept="image/*,.tif,.tiff,.xml">
+      <ul class="elenco" id="elenco"></ul>
+    </div>
+
+    <div class="scheda">
+      <h2>2 · Opzioni</h2>
+      <p class="sotto">Lascia 0 per la stima automatica.</p>
+      <div class="due">
+        <label class="campo"><span>Mani</span><input type="number" id="mani" min="0" max="12" value="0"></label>
+        <label class="campo"><span>Inchiostri</span><input type="number" id="inchiostri" min="0" max="12" value="0"></label>
+      </div>
+      <label class="campo"><span>Bande extra</span><input type="text" id="bande" placeholder="es. uv,ir">
+        <small>solo se hai caricato anche <code>carta_uv.tif</code>, <code>carta_ir.tif</code>…</small></label>
+      <details>
+        <summary>Opzioni avanzate</summary>
+        <div style="margin-top:10px">
+          <label class="campo"><span>Risoluzione di lavoro (px, lato maggiore)</span><input type="number" id="latoMax" min="800" max="6000" step="100" value="2000">
+            <small>più alta = più precisa ma più lenta; le coordinate escono comunque nella scala originale</small></label>
+          <label class="campo"><span>Foglio</span><select id="foglio"><option value="auto">rileva il foglio (fotografie su cartella o tavolo)</option><option value="no">usa tutta l'immagine (scansioni già ritagliate)</option></select>
+            <small>esclude cartone, tavolo e carte vicine, che altrimenti verrebbero scambiati per inchiostro</small></label>
+          <label class="campo"><span>Binarizzazione</span><select id="binarizzazione"><option value="sauvola">Sauvola (consigliata)</option><option value="otsu">Otsu</option></select></label>
+          <label class="campo"><span>Righe</span><select id="fonteRighe"><option value="auto">automatico (PAGE/ALTO se presente)</option><option value="page">solo da PAGE XML</option><option value="alto">solo da ALTO</option></select></label>
+          <label class="campo"><span>Descrittori di mano</span><select id="descrittori"><option value="hinge,vlad,scalari">hinge + VLAD + scalari (consigliato)</option><option value="hinge,scalari">hinge + scalari (più veloce)</option></select></label>
+          <label class="campo"><span>File di parametri (TOML)</span><input type="file" id="toml" accept=".toml">
+            <small>sostituisce le opzioni qui sopra, tranne quelle diverse da 0 o dal default</small></label>
+        </div>
+      </details>
+      <details id="detRif">
+        <summary>Mani di riferimento (facoltativo)</summary>
+        <p class="sotto" style="margin-top:8px">Ritagli già attribuiti da te: ogni mano con il suo nome. Le righe da analizzare vengono attribuite a queste mani; è il modo più affidabile.</p>
+        <div id="mani_rif"></div>
+        <button class="sec" id="aggiungiMano" type="button">+ aggiungi una mano</button>
+      </details>
+      <button class="primario" id="avvia" disabled>Analizza</button>
+      <div id="stato"></div>
+      <div class="barra" id="barra" hidden><div></div></div>
+      <div id="log"></div>
+    </div>
+  </div>
+
+  <section id="risultati">
+    <div class="scheda">
+      <h2>3 · Risultati</h2>
+      <p class="sotto" id="riepilogo"></p>
+      <div class="scarica" id="scarica"></div>
+      <iframe id="rapporto" title="Rapporto manink"></iframe>
+    </div>
+  </section>
+</main>
+<footer id="piede">manink</footer>
+
+<script type="application/json" id="manink-sorgenti">/*__SORGENTI__*/{}</script>
+<script type="text/plain" id="codice-nucleo">
+// Nucleo: carica Pyodide, installa manink, esegue l'analisi. Gira in un worker (pagina
+// pubblicata) o nella pagina stessa (file aperto con doppio clic). Riceve `invia`.
+let pyodide = null;
+
+async function prepara(base, sorgenti) {
+  invia("stato", { testo: "Caricamento di Python nel browser…", fase: 0.05 });
+  let loadPyodide;
+  try { ({ loadPyodide } = await import(base + "pyodide.mjs")); }
+  catch (e) { throw new Error(`impossibile scaricare Python da ${base} (${e.message}). Serve la connessione a Internet; se la rete blocca cdn.jsdelivr.net usa la pagina pubblicata.`); }
+  try { pyodide = await loadPyodide({ indexURL: base }); }
+  catch (e) { throw new Error(`avvio di Python non riuscito (${e.message}). Prova con un browser aggiornato (Chrome, Edge, Firefox).`); }
+  invia("stato", { testo: "Caricamento delle librerie (OpenCV, scikit-image, scikit-learn)…", fase: 0.15 });
+  try {
+    await pyodide.loadPackage(["numpy", "scipy", "opencv-python", "scikit-image", "scikit-learn"],
+      { messageCallback: m => invia("log", { testo: m }), errorCallback: m => invia("log", { testo: m }) });
+  } catch (e) { throw new Error(`scaricamento delle librerie non riuscito (${e.message}).`); }
+  for (const [percorso, testo] of Object.entries(sorgenti)) {
+    const completo = "/manink/" + percorso;
+    pyodide.FS.mkdirTree(completo.substring(0, completo.lastIndexOf("/")));
+    pyodide.FS.writeFile(completo, testo);
+  }
+  await pyodide.runPythonAsync(`
+import sys
+sys.path.insert(0, "/manink")
+import manink, manink.analisi, manink.rapporto
+`);
+  const versione = pyodide.runPython("manink.__version__");
+  invia("pronto", { versione });
+}
+
+async function analizza(m) {
+  const FS = pyodide.FS;
+  for (const d of ["/lavoro"]) { try { pyodide.runPython(`import shutil; shutil.rmtree("${d}", ignore_errors=True)`); } catch (e) {} }
+  FS.mkdirTree("/lavoro/carte"); FS.mkdirTree("/lavoro/rif"); FS.mkdirTree("/lavoro/out");
+  for (const f of m.file) FS.writeFile("/lavoro/carte/" + f.nome, new Uint8Array(f.dati));
+  for (const r of m.riferimenti) {
+    FS.mkdirTree("/lavoro/rif/" + r.nome);
+    for (const f of r.file) FS.writeFile(`/lavoro/rif/${r.nome}/${f.nome}`, new Uint8Array(f.dati));
+  }
+  if (m.toml) FS.writeFile("/lavoro/parametri.toml", m.toml);
+  pyodide.globals.set("opzioni", pyodide.toPy(m.opzioni));
+  pyodide.globals.set("avanza", t => invia("avanza", { testo: t }));
+  const esito = await pyodide.runPythonAsync(`
+import io, json, os, zipfile
+from manink import analisi, rapporto, parametri as P, immagine as IM
+
+o = opzioni
+par = P.carica("/lavoro/parametri.toml" if os.path.exists("/lavoro/parametri.toml") else None)
+if o["mani"]: par.mani.numero = int(o["mani"])
+if o["inchiostri"]: par.inchiostri.numero = int(o["inchiostri"])
+if o["bande"]: par.immagine.bande_extra = [b.strip() for b in o["bande"].split(",") if b.strip()]
+par.immagine.lato_max = int(o["lato_max"])
+par.binarizzazione.metodo = o["binarizzazione"]
+par.immagine.foglio = o.get("foglio", "auto")
+par.righe.fonte = o["fonte_righe"]
+par.mani.descrittori = o["descrittori"].split(",")
+
+files = IM.elenca(["/lavoro/carte"], par.immagine.bande_extra)
+if not files:
+    raise ValueError("Nessuna immagine fra i file caricati.")
+rif = None
+if os.listdir("/lavoro/rif"):
+    rif = {d: IM.elenca([os.path.join("/lavoro/rif", d)]) for d in sorted(os.listdir("/lavoro/rif"))}
+    rif = {k: v for k, v in rif.items() if v} or None
+
+r = analisi.analizza(files, par, riferimenti=rif, avanzamento=avanza)
+avanza("scrittura del rapporto")
+rapporto.tutto(r, "/lavoro/out", con_immagini=True, con_html=True)
+buf = io.BytesIO()
+with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+    for f in sorted(os.listdir("/lavoro/out")):
+        z.write(os.path.join("/lavoro/out", f), f)
+riepilogo = {
+    "immagini": len(files), "segmenti": len(r.segmenti),
+    "inchiostri": [f"{i.id} {i.nome} ({i.quota:.1%})" for i in r.inchiostri],
+    "mani": [f"{m}: {d['segmenti']} segmenti · " + ", ".join(
+                 f"{k} {next((i.nome for i in r.inchiostri if i.id == k), '')} {v:.0%}"
+                 for k, v in list(d["inchiostri"].items())[:2])
+             for m, d in r.mani.get("per_mano", {}).items()] or sorted({s.mano for s in r.segmenti if s.mano}),
+    "metodo": r.mani.get("metodo"), "silhouette": r.mani.get("silhouette"),
+    "loo": r.mani.get("accuratezza_loo_riferimenti"),
+    "da_verificare": sum(1 for s in r.segmenti if s.cambio_mano or s.parte or s.interlineare or s.note),
+    "avvisi": r.avvisi,
+    "confronto": [
+        f"{c['carta']}: {c['righe']} righe · inchiostri " + ", ".join(f"{k} {v:.0%}" for k, v in c["inchiostri"].items())
+        + " · mani " + (", ".join(f"{k} {v:.0%}" for k, v in c["mani"].items()) or "-")
+        for c in r.confronto.get("carte", [])
+    ] if len(files) > 1 else [],
+    "incoerenze": [f"{c['a']} / {c['b']}: R = {c['R']} ({c['giudizio']})" for c in r.confronto.get("mani", {}).get("da_verificare", [])],
+}
+json.dumps(riepilogo)
+`);
+  const leggi = p => FS.readFile(p);
+  const out = {
+    riepilogo: JSON.parse(esito),
+    html: FS.readFile("/lavoro/out/rapporto.html", { encoding: "utf8" }),
+    csv: leggi("/lavoro/out/segmenti.csv"), tei: leggi("/lavoro/out/proposte_tei.xml"),
+    json: leggi("/lavoro/out/analisi.json"),
+    zip: pyodide.runPython("buf.getvalue()").toJs(),
+  };
+  invia("fatto", out);
+}
+
+return { prepara, analizza };
+</script>
+<script type="module">
+const $ = s => document.querySelector(s);
+const CDN = window.MANINK_PYODIDE || "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+const carte = [];          // {file, tipo}
+const maniRif = [];        // {nome, files}
+let worker = null, pronto = false, inCorso = false, avvio = 0;
+
+// ---------------------------------------------------------------- caricamento file
+const zona = $("#zona"), scelta = $("#sceltaFile");
+zona.onclick = () => scelta.click();
+zona.onkeydown = e => { if (e.key === "Enter" || e.key === " ") scelta.click(); };
+scelta.onchange = () => { aggiungi(scelta.files); scelta.value = ""; };
+["dragenter", "dragover"].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.add("sopra"); }));
+["dragleave", "drop"].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.remove("sopra"); }));
+zona.addEventListener("drop", e => aggiungi(e.dataTransfer.files));
+
+function tipoDi(f) {
+  const n = f.name.toLowerCase();
+  if (n.endsWith(".xml")) return "PAGE/ALTO";
+  if (/_(uv|ir)\.[a-z0-9]+$/.test(n)) return "banda";
+  return "immagine";
+}
+function aggiungi(lista) {
+  for (const f of lista) {
+    if (carte.some(c => c.file.name === f.name)) continue;
+    carte.push({ file: f, tipo: tipoDi(f) });
+  }
+  mostraElenco();
+}
+const peso = b => b > 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.round(b / 1e3) + " kB";
+function mostraElenco() {
+  const ul = $("#elenco");
+  ul.innerHTML = "";
+  carte.forEach((c, i) => {
+    const li = document.createElement("li");
+    const anteprima = c.tipo !== "PAGE/ALTO" && !/\.tiff?$/i.test(c.file.name)
+      ? `<img alt="" src="${URL.createObjectURL(c.file)}">` : `<img alt="">`;
+    li.innerHTML = `${anteprima}<span>${c.file.name}</span><span class="tipo">${c.tipo}</span>
+      <span class="peso">${peso(c.file.size)}</span><button title="rimuovi" aria-label="rimuovi">×</button>`;
+    li.querySelector("button").onclick = () => { carte.splice(i, 1); mostraElenco(); };
+    ul.appendChild(li);
+  });
+  aggiornaPulsante();
+}
+
+// ---------------------------------------------------------------- mani di riferimento
+$("#aggiungiMano").onclick = () => {
+  const i = maniRif.length;
+  maniRif.push({ nome: `mano${i + 1}`, files: [] });
+  const div = document.createElement("div");
+  div.className = "mano";
+  div.innerHTML = `<input type="text" value="mano${i + 1}" aria-label="nome della mano">
+    <button class="sec" type="button">ritagli…</button><input type="file" multiple accept="image/*,.tif,.tiff" hidden>
+    <div class="file">nessun ritaglio</div>`;
+  const [nome, btn, inp, info] = div.children;
+  nome.oninput = () => maniRif[i].nome = nome.value.trim().replace(/[\/\\]/g, "_") || `mano${i + 1}`;
+  btn.onclick = () => inp.click();
+  inp.onchange = () => { maniRif[i].files = [...inp.files]; info.textContent = inp.files.length + " ritagli: " + [...inp.files].map(f => f.name).join(", "); };
+  $("#mani_rif").appendChild(div);
+};
+
+// ---------------------------------------------------------------- worker
+function stato(testo, fase, classe = "") {
+  $("#stato").innerHTML = classe ? `<span class="${classe}">${testo}</span>` : testo;
+  const barra = $("#barra");
+  barra.hidden = fase == null;
+  barra.classList.toggle("indef", fase === -1);
+  if (fase >= 0) barra.firstElementChild.style.width = Math.round(fase * 100) + "%";
+}
+function log(t) { const l = $("#log"); l.style.display = "block"; l.textContent += t + "\n"; l.scrollTop = l.scrollHeight; }
+var aggiornaPulsante = function () {
+  const ha = carte.some(c => c.tipo === "immagine");
+  $("#avvia").disabled = !ha || inCorso;
+  $("#avvia").textContent = inCorso ? "Analisi in corso…" : (pronto ? "Analizza" : "Analizza (prepara Python al primo avvio)");
+}
+
+const NUCLEO = () => $("#codice-nucleo").textContent;
+
+function creaWorker() {
+  const codice = `const invia = (tipo, dati = {}) => postMessage({ tipo, ...dati });
+const nucleo = (async () => { ${NUCLEO()} })();
+onmessage = async e => {
+  try {
+    const { prepara, analizza } = await nucleo;
+    if (e.data.tipo === "prepara") await prepara(e.data.base, e.data.sorgenti);
+    else if (e.data.tipo === "analizza") await analizza(e.data);
+  } catch (err) { invia("errore", { testo: String(err && err.message || err) }); }
+};`;
+  return new Worker(URL.createObjectURL(new Blob([codice], { type: "text/javascript" })), { type: "module" });
+}
+
+// Aperta da file (doppio clic) i browser non concedono il worker: Python gira nella pagina,
+// che resta ferma durante il calcolo ma dà lo stesso risultato.
+class WorkerNellaPagina {
+  constructor() {
+    const invia = (tipo, dati = {}) => setTimeout(() => this.onmessage && this.onmessage({ data: { tipo, ...dati } }), 0);
+    this.invia = invia;
+    this.nucleo = new Function("invia", NUCLEO())(invia);
+  }
+  postMessage(m) {
+    const f = m.tipo === "prepara" ? this.nucleo.prepara(m.base, m.sorgenti) : this.nucleo.analizza(m);
+    f.catch(err => this.invia("errore", { testo: String(err && err.message || err) }));
+  }
+  terminate() {}
+}
+
+async function baseLocale() {
+  if (location.protocol === "file:") return CDN;   // file aperto con doppio clic: Pyodide dalla rete
+  try {
+    const u = new URL("pyodide/pyodide.mjs", location.href);
+    const r = await fetch(u, { method: "HEAD" });
+    if (r.ok) return new URL("pyodide/", location.href).href;
+  } catch (e) {}
+  return CDN;
+}
+
+async function avviaWorker() {
+  worker = location.protocol === "file:" ? new WorkerNellaPagina() : creaWorker();
+  let sorgenti;
+  try { sorgenti = JSON.parse($("#manink-sorgenti").textContent); }
+  catch (e) { throw new Error("il file della pagina è incompleto o danneggiato: scarica di nuovo manink.html"); }
+  const base = await baseLocale();
+  return new Promise((ok, ko) => {
+    worker.onmessage = e => {
+      const d = e.data;
+      if (d.tipo === "stato") stato(d.testo, d.fase);
+      else if (d.tipo === "log") log(d.testo);
+      else if (d.tipo === "pronto") { pronto = true; $("#piede").textContent = `manink ${d.versione} · Python nel browser (Pyodide)`; ok(); }
+      else if (d.tipo === "errore") ko(new Error(d.testo));
+    };
+    worker.onerror = e => ko(new Error(e.message || "errore del worker"));
+    worker.postMessage({ tipo: "prepara", base, sorgenti });
+  });
+}
+
+const leggiFile = f => f.arrayBuffer().then(dati => ({ nome: f.name, dati }));
+
+$("#avvia").onclick = async () => {
+  inCorso = true; aggiornaPulsante();
+  $("#risultati").style.display = "none";
+  $("#log").textContent = ""; $("#log").style.display = "none";
+  avvio = performance.now();
+  try {
+    if (!pronto) await avviaWorker();
+    stato(location.protocol === "file:" ? "Analisi in corso… (la pagina può sembrare ferma: attendi)" : "Analisi in corso…", -1);
+    await new Promise(r => setTimeout(r, 50));   // lascia disegnare lo stato prima del calcolo
+    const file = await Promise.all(carte.map(c => leggiFile(c.file)));
+    const riferimenti = [];
+    for (const m of maniRif) if (m.files.length) riferimenti.push({ nome: m.nome, file: await Promise.all(m.files.map(leggiFile)) });
+    const tomlFile = $("#toml").files[0];
+    const msg = {
+      tipo: "analizza", file, riferimenti, toml: tomlFile ? await tomlFile.text() : null,
+      opzioni: { mani: +$("#mani").value || 0, inchiostri: +$("#inchiostri").value || 0, bande: $("#bande").value.trim(),
+                 lato_max: +$("#latoMax").value || 2000, binarizzazione: $("#binarizzazione").value, foglio: $("#foglio").value,
+                 fonte_righe: $("#fonteRighe").value, descrittori: $("#descrittori").value },
+    };
+    const esito = await new Promise((ok, ko) => {
+      worker.onmessage = e => {
+        const d = e.data;
+        if (d.tipo === "avanza") { stato(d.testo, -1); log(d.testo); }
+        else if (d.tipo === "log") log(d.testo);
+        else if (d.tipo === "fatto") ok(d);
+        else if (d.tipo === "errore") ko(new Error(d.testo));
+      };
+      worker.postMessage(msg, [...file.map(f => f.dati), ...riferimenti.flatMap(r => r.file.map(f => f.dati))]);
+    });
+    mostraRisultati(esito);
+    stato(`Fatto in ${((performance.now() - avvio) / 1000).toFixed(0)} s.`, null);
+  } catch (err) {
+    stato("Errore: " + err.message, null, "errore");
+    if (worker && !pronto) { worker.terminate(); worker = null; }
+  } finally {
+    inCorso = false; aggiornaPulsante();
+  }
+};
+
+function mostraRisultati(e) {
+  const r = e.riepilogo;
+  const parti = [`${r.immagini} ${r.immagini === 1 ? "carta" : "carte"}, ${r.segmenti} segmenti.`,
+    `Inchiostri: ${r.inchiostri.join(", ")}.`,
+    `Mani: ${r.mani.join("; ") || "–"}${r.silhouette != null ? ` (silhouette ${r.silhouette})` : ""}${r.loo != null ? ` · accuratezza sui riferimenti ${(r.loo * 100).toFixed(0)}%` : ""}.`,
+    `Luoghi da verificare: ${r.da_verificare}.`, ...r.avvisi.map(a => "⚠ " + a)];
+  if (r.confronto.length) parti.push("", "<b>Confronto fra carte</b> (dettagli nel rapporto, sezione «Confronto fra carte»):", ...r.confronto, ...r.incoerenze.map(x => "⚠ " + x));
+  $("#riepilogo").innerHTML = parti.map(p => p.startsWith("<b>") ? p : p.replace(/&/g, "&amp;").replace(/</g, "&lt;")).join("<br>");
+  const blob = (dati, tipo) => URL.createObjectURL(new Blob([dati], { type: tipo }));
+  const data = new Date().toISOString().slice(0, 10);
+  const voci = [
+    ["Scarica tutto (zip)", blob(e.zip, "application/zip"), `manink_${data}.zip`, "princ"],
+    ["rapporto.html", blob(e.html, "text/html"), "rapporto.html"],
+    ["segmenti.csv", blob(e.csv, "text/csv"), "segmenti.csv"],
+    ["proposte_tei.xml", blob(e.tei, "application/xml"), "proposte_tei.xml"],
+    ["analisi.json", blob(e.json, "application/json"), "analisi.json"],
+  ];
+  $("#scarica").innerHTML = voci.map(([t, u, n, c]) => `<a href="${u}" download="${n}" class="${c || ""}">${t}</a>`).join("");
+  $("#rapporto").srcdoc = e.html;
+  $("#risultati").style.display = "block";
+  $("#risultati").scrollIntoView({ behavior: "smooth" });
+}
+aggiornaPulsante();
+if ($("#manink-sorgenti").textContent.trim().startsWith("/*")) {
+  $("#avvia").disabled = true;
+  $("#avvia").textContent = "Pagina non utilizzabile";
+  stato("Questo file è il MODELLO della pagina (web/index.html) e non contiene ancora il programma. " +
+        "Apri invece manink.html, nella cartella principale del pacchetto, oppure la pagina pubblicata su GitHub Pages.", null, "errore");
+  aggiornaPulsante = () => {};
+}
+</script>
+</body>
+</html>
